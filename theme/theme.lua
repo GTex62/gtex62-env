@@ -198,12 +198,13 @@ theme.atmos = {
   range_pt = 14,
   -- Fixed vertical scales; readings outside them sit on the edge. `trigger` names a key of history.json "triggers" (the
   -- advisor's own levels); `outdoor` draws the outdoor line and shows indoor/outdoor; `range` shows the 24 h low-high.
+  -- The TEMP and DEW scales are always Fahrenheit; their unit label and numbers follow the weather profile's units.
   rows = {
     { key = "co2_ppm",     label = "CO2",   unit = "PPM",   lo = 300, hi = 1200, trigger = "co2_ppm",   range = true },
     { key = "voc_index",   label = "VOC",   unit = "INDEX", lo = 0,   hi = 400,  trigger = "voc_index", range = true },
     { key = "nox_index",   label = "NOX",                   lo = 0,   hi = 20 },
     { key = "pm25_ugm3",   label = "PM2.5", unit = "UG/M3", lo = 0,   hi = 20,   trigger = "pm25_ugm3", range = true, outdoor = true },
-    { key = "temp_f",      label = "TEMP",  unit = "F",     lo = 20,  hi = 100,  range = true,          outdoor = true },
+    { key = "temp_f",      label = "TEMP",                  lo = 20,  hi = 100,  range = true,          outdoor = true },
     { key = "dew_point_f", label = "DEW",                   lo = 10,  hi = 80,   range = true,          outdoor = true },
   },
   strips = {

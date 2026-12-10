@@ -31,7 +31,7 @@ on, and a short log of what changed. The suite only draws; the engine gathers th
 - An [AirGradient](https://www.airgradient.com/) indoor monitor reachable on your network
 - Conky with Lua and Cairo support, for example `conky-all`
 - `bash`, `curl`, `jq`, `python3` (3.11 or newer)
-- `gtex62-core` 0.22.0 or newer
+- `gtex62-core` 0.22.0 or newer (0.22.1 for Celsius)
 - The font `GTex62 OSA` from `gtex62-shared-assets` (core's `scripts/install-fonts.sh` installs it). Titles use
   `Eurostile LT Std`, a commercial font that is not included; without it another font is substituted
 - An OpenWeather API key for the outdoor lines and the advisor; an AirNow key is optional
@@ -102,6 +102,9 @@ Everything is in `theme/`:
   it leaves out (`theme.watch.skip`) and all of its words, remark wording
 - `layout.lua`: `layout.scale`
 - `palettes.lua`: the same catalog as the other suites
+
+TEMP and DEW are shown in Celsius when the weather profile asks for it (`units = "metric"` under `[request]` in
+`profiles/weather/home.toml`), in Fahrenheit otherwise. The vertical scales stay defined in Fahrenheit.
 
 The advisor's thresholds, the plug on-levels and the Watch Log's smallest changes belong to the engine, in the
 airgradient profile. The full rules are in

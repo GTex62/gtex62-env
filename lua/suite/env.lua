@@ -135,6 +135,19 @@ local function upper(s)
   return (tostring(s or ""):upper():gsub(";", ","):gsub("&", "+"):gsub("[!\"#'?@\\`]", ""))
 end
 
+-- Temperatures arrive in Fahrenheit. The engine says which unit to show (it follows the weather profile's units).
+local TEMPERATURE = { temp_f = true, dew_point_f = true }
+
+local function temp_unit(a, h)
+  return (a and a.doc and a.doc.temp_unit) or (h and h.temp_unit) or "F"
+end
+
+local function shown(key, v, unit)
+  local n = tonumber(v)
+  if n and unit == "C" and TEMPERATURE[key] then return (n - 32) * 5 / 9 end
+  return v
+end
+
 -- ---------------------------------------------------------------------------
 -- AirGradient state
 -- ---------------------------------------------------------------------------
@@ -218,20 +231,26 @@ local function value_cell(row, a, h)
     if row.key == "pm25_ugm3" then current = s.pm and s.pm.pm25_ugm3 else current = s[row.key] end
   end
   local parts = {}
+  local unit = temp_unit(a, h)
   local need = (row.key == "co2_ppm" and "co2") or (row.key == "voc_index" and "voc")
       or (row.key == "pm25_ugm3" and "pm")
   local reversed = v ~= nil and ((need and has(v.needs, need)) or (row.key == "dew_point_f" and has(v.latched, "humid")))
-  parts[1] = { text = whole(current), reversed = reversed and true or false }
+  parts[1] = { text = whole(shown(row.key, current, unit)), reversed = reversed and true or false }
   if row.outdoor then
     local block = (row.key == "temp_f" and "temp") or (row.key == "pm25_ugm3" and "pm_out") or "humid_out"
     local out = h and h.outdoor_now and h.outdoor_now[row.key]
     parts[2] = { text = "/" }
-    parts[3] = { text = whole(out), reversed = v ~= nil and has(v.blocks, block) }
+    parts[3] = { text = whole(shown(row.key, out, unit)), reversed = v ~= nil and has(v.blocks, block) }
   end
   local range = nil
   if row.range then
     local r = h and h.range24 and h.range24[row.key]
-    range = r and (whole(r[1]) .. "-" .. whole(r[2])) or "--"
+    range = "--"
+    if r then
+      local lo, hi = whole(shown(row.key, r[1], unit)), whole(shown(row.key, r[2], unit))
+      -- a minus sign beside the dash would not read
+      range = (lo:sub(1, 1) == "-" or hi:sub(1, 1) == "-") and (lo .. " TO " .. hi) or (lo .. "-" .. hi)
+    end
   end
   return parts, range
 end
@@ -259,7 +278,7 @@ function M.atmos(theme)
   for _, row in ipairs(cfg.rows) do
     local value, range = value_cell(row, a, h)
     local r = {
-      label = row.label, unit = row.unit, lo = row.lo, hi = row.hi,
+      label = row.label, unit = TEMPERATURE[row.key] and temp_unit(a, h) or row.unit, lo = row.lo, hi = row.hi,
       value = value, range = range,
       indoor = shifted(h and h.indoor and h.indoor[row.key]),
       outdoor = row.outdoor and shifted(h and h.outdoor and h.outdoor[row.key] and h.outdoor[row.key].v) or nil,
@@ -298,10 +317,10 @@ end
 -- WATCH LOG
 -- ---------------------------------------------------------------------------
 
-local function event_value(e)
+local function event_value(e, unit)
   if e.kind == "step_up" or e.kind == "step_dn" then
     local f = e.metric == "pm25_ugm3" and short or whole
-    return f(e.from) .. ">" .. f(e.to)
+    return f(shown(e.metric, e.from, unit)) .. ">" .. f(shown(e.metric, e.to, unit))
   end
   if e.kind == "spike" or e.kind == "flat" then
     if e.metric == "pm25_ugm3" then return short(e.to) end
@@ -333,12 +352,13 @@ function M.watch_log(theme)
     return x.t < y.t
   end)
   local rows = {}
+  local unit = temp_unit(ag(theme), h)
   for _, e in ipairs(top) do
     rows[#rows + 1] = {
       clock(e.t),
       cfg.metrics[e.metric] or upper(e.metric),
       cfg.events[e.kind] or upper(e.kind),
-      event_value(e),
+      event_value(e, unit),
     }
   end
   local more = #found > take and string.format(cfg.more, #found - take) or nil
