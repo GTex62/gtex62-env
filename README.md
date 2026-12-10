@@ -30,9 +30,11 @@ on, and a short log of what changed. The suite only draws; the engine gathers th
 
 - An [AirGradient](https://www.airgradient.com/) indoor monitor reachable on your network
 - Conky with Lua and Cairo support, for example `conky-all`
-- `bash`, `jq`, `python3` (3.11 or newer)
-- The fonts `GTex62 OSA` and `Eurostile LT Std` from `gtex62-shared-assets` (core's `scripts/install-fonts.sh`
-  installs them)
+- `bash`, `curl`, `jq`, `python3` (3.11 or newer)
+- `gtex62-core` 0.22.0 or newer
+- The font `GTex62 OSA` from `gtex62-shared-assets` (core's `scripts/install-fonts.sh` installs it). Titles use
+  `Eurostile LT Std`, a commercial font that is not included; without it another font is substituted
+- An OpenWeather API key for the outdoor lines and the advisor; an AirNow key is optional
 - `feh`, only if you want the launcher to apply shared wallpapers
 - Optional: Home Assistant recording the same sensor, for the hours this machine was off and for the device strips
 
@@ -53,19 +55,24 @@ The first run writes `~/.config/gtex62-core/suites/env.toml`, then asks for a pa
 
 ## Setup
 
-1. Turn on the AirGradient provider: `airgradient = true` under `[providers]` in `~/.config/gtex62-core/core.toml`, and
+1. In `~/.config/gtex62-core/site.toml`, set your location, aviation station and API keys.
+2. Turn on the AirGradient provider: `airgradient = true` under `[providers]` in `~/.config/gtex62-core/core.toml`, and
    set the sensor's address in `profiles/airgradient/indoor.toml`.
-2. In the same profile, turn on the 24-hour history the widget draws:
+3. In the same profile, turn on the 24-hour history the widget draws:
 
    ```toml
    [history]
    enabled = true
    ```
 
-3. Optional, Home Assistant. Set `[ha_export]` (sensor prefix, thermostat, weather entity, plugs, window helper) and
+4. The example profile ships with `shadow = true` under `[advisor]`: verdicts are logged but not shown, and the
+   `ADVISOR` line reads `SHADOW MODE`. Set it to `false` to see them.
+5. Optional, Home Assistant. Set `[ha_export]` (sensor prefix, thermostat, weather entity, plugs, window helper) and
    install the export timer. To keep the data a few minutes old instead of a day, add the 30-hour extract:
    `gtex62-core/scripts/airgradient-ha-export.py --print-ha-setup` prints what to add to Home Assistant. All of it is
    described in `gtex62-core/examples/runtime/profiles/airgradient/indoor.toml.example`.
+
+Restart ENV after changing these.
 
 Without Home Assistant the sparklines cover the hours the suite was running, and the strips read `--`.
 
