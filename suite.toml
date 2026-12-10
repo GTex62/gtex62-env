@@ -1,0 +1,35 @@
+suite_id = "env"
+name = "gtex62-env"
+version = "0.1.0"
+core_requirement = ">=1.0,<2.0"
+
+[repo]
+layout = "core-native"
+
+[entrypoints]
+theme_dir = "theme"
+lua_dir = "lua"
+widgets_dir = "widgets"
+scripts_dir = "scripts"
+
+[assets]
+design_dir = "design"
+docs_dir = "docs"
+shared_assets_dir = "../gtex62-shared-assets"
+fonts_dir = "../gtex62-shared-assets/fonts"
+icons_dir = "../gtex62-shared-assets/icons"
+wallpapers_dir = "../gtex62-shared-assets/wallpapers"
+
+[theme]
+default_palette = "amber"
+palette_catalog = "theme/palettes.lua"
+palette_format = "role3"
+palette_catalog_syntax = "nested-table"
+
+[launch]
+companion = true
+
+[[instances.chassis]]
+id          = "main"
+conf        = "widgets/env-main.conky.conf"
+description = "ENV main window (all boxes)."
