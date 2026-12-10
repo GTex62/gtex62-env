@@ -10,6 +10,7 @@ on, and a short log of what changed. The suite only draws; the engine gathers th
 
 ## Table of Contents
 
+- [Screenshot](#screenshot)
 - [Requirements](#requirements)
 - [Quick Start](#quick-start)
 - [Setup](#setup)
@@ -18,6 +19,12 @@ on, and a short log of what changed. The suite only draws; the engine gathers th
 - [Troubleshooting](#troubleshooting)
 - [Repository Layout](#repository-layout)
 - [License](#license)
+
+## Screenshot
+
+![gtex62-env, lcd_midnightbluegray palette](screenshots/env-main-lcd_midnightbluegray.jpg)
+
+*`lcd_midnightbluegray` palette.*
 
 ## Requirements
 
