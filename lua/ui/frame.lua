@@ -890,11 +890,30 @@ local function draw_remarks(cr, panel, theme, widgets)
   local y = panel.y + box.y + cfg.content_y
   local last = panel.y + box.y + box.height - 10
   local w = box.width - cfg.content_x * 2
+  local capacity = math.max(1, math.floor((last - y) / cfg.line_h) + 1)
+  local entries, total = {}, 0
   for _, remark in ipairs(data.lines) do
-    for _, text in ipairs(wrap(cr, remark, face, pt, w)) do
+    local lines = wrap(cr, remark, face, pt, w)
+    entries[#entries + 1] = lines
+    total = total + #lines
+  end
+  -- More lines than fit: the list steps one whole remark every scroll_interval_sec, wrapping. A pure function of the
+  -- clock, so nothing is stored (same idiom as Doctor's DCM panel).
+  local start = 0
+  if total > capacity and #entries > 1 then
+    local interval = tonumber(cfg.scroll_interval_sec) or 5
+    if interval <= 0 then interval = 5 end
+    start = math.floor(os.time() / interval) % #entries
+  end
+  local used = 0
+  for i = 0, #entries - 1 do
+    local lines = entries[((start + i) % #entries) + 1]
+    if i > 0 and used + #lines > capacity then break end
+    for _, text in ipairs(lines) do
       if y > last then return end
       draw_text_left_mid(cr, x, y, fit_text(cr, text, face, pt, w), face, pt, theme.colors.fg)
       y = y + cfg.line_h
+      used = used + 1
     end
   end
 end

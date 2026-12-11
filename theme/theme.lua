@@ -228,7 +228,7 @@ theme.atmos = {
 -- WATCH LOG box (table and key)
 ----------------------------------------------------------------
 theme.watch = {
-  rows = 7,                      -- table rows; with more events the last one becomes "+N MORE"
+  rows = 8,                      -- table rows; with more events the last one becomes "+N MORE"
   skip = { windows = true, hum = true, htr = true },  -- no rows for these: their strips already show them
   content_x = 16,
   content_y = 16,
@@ -273,6 +273,7 @@ theme.remarks = {
   content_y = 24,                -- first line's vertical center
   line_h = 18,
   font_pt = 14,
+  scroll_interval_sec = 5,       -- more lines than fit: step to the next remark this often, wrapping (as Doctor's DCM)
   words = {
     rh_low = "RH UNDER %d%% FOR %d H",
     aq_forecast = "AIRNOW %s: %s %s",
