@@ -627,16 +627,7 @@ local function draw_header(cr, panel, theme, widgets)
   for i, line in ipairs(data.lines) do
     local room = right - x - (i == 1 and time_w + 16 or 0)
     local ly = y + (i - 1) * cfg.line_h
-    if i < #data.lines then
-      draw_text_left_mid(cr, x, ly, fit_text(cr, line, face, pt, room), face, pt, theme.colors.fg)
-    else
-      -- the advisor's reason can be long: it may run onto one more line
-      local parts = wrap(cr, line, face, pt, room)
-      if #parts > 2 then parts[2] = fit_text(cr, table.concat(parts, " ", 2), face, pt, room) end
-      for j = 1, math.min(2, #parts) do
-        draw_text_left_mid(cr, x, ly + (j - 1) * cfg.line_h, parts[j], face, pt, theme.colors.fg)
-      end
-    end
+    draw_text_left_mid(cr, x, ly, fit_text(cr, line, face, pt, room), face, pt, theme.colors.fg)
   end
 end
 
@@ -759,12 +750,13 @@ local function draw_atmos(cr, panel, theme, widgets)
   if not model then return end
   local cfg = theme.atmos
   local fg, ink, face, line = theme.colors.fg, theme.colors.ink, theme.fonts.data, theme.strokes.line
-  local x, y = panel.x + box.x, panel.y + box.y + cfg.top
+  local x, y = panel.x + box.x + cfg.pad_x, panel.y + box.y + cfg.top
+  local table_w = box.width - cfg.pad_x * 2
   local w1, w2, w3 = cfg.col_widths[1], cfg.col_widths[2], cfg.col_widths[3]
   local data_x, value_x = x + w1, x + w1 + w2
 
   -- header bar, split by ink rules
-  fill_rect(cr, x, y, box.width, cfg.header_h, fg)
+  fill_rect(cr, x, y, table_w, cfg.header_h, fg)
   local mid = y + cfg.header_h / 2
   draw_text_center_mid(cr, x + w1 / 2, mid, "METRIC", face, cfg.header_pt, ink)
   draw_text_center_mid(cr, data_x + w2 / 2, mid, "DATA", face, cfg.header_pt, ink)
@@ -775,7 +767,7 @@ local function draw_atmos(cr, panel, theme, widgets)
   local plot = { x = data_x + cfg.plot_pad_x, w = w2 - cfg.plot_pad_x * 2 }
   local rows_y = y + cfg.header_h
   local strips_y = rows_y + #model.rows * cfg.row_h
-  local time_y = panel.y + box.y + box.height - cfg.time.h
+  local time_y = panel.y + box.y + box.height - cfg.top - cfg.time.h
 
   draw_vline(cr, data_x, rows_y, time_y, line, fg)
   draw_vline(cr, value_x, rows_y, time_y, line, fg)
@@ -796,12 +788,12 @@ local function draw_atmos(cr, panel, theme, widgets)
     -- row boundaries: under the label and value cells only, ending at the DATA column's bars
     local by = ry + cfg.row_h
     draw_hline(cr, x, data_x, by, line, fg)
-    draw_hline(cr, value_x, x + box.width, by, line, fg)
+    draw_hline(cr, value_x, x + table_w, by, line, fg)
     draw_sparkline(cr, theme, cfg, row, model, plot, ry)
   end
 
   draw_strips(cr, theme, cfg, model, plot, strips_y, data_x - 8, value_x + 8)
-  draw_time_bar(cr, theme, cfg, model, plot, x, box.width, time_y, data_x, w2)
+  draw_time_bar(cr, theme, cfg, model, plot, x, table_w, time_y, data_x, w2)
 end
 
 -- ---------------------------------------------------------------------------
@@ -859,7 +851,7 @@ local function draw_watch(cr, panel, theme, widgets)
   local k = cfg.key
   local ky = grid_y + grid_h + cfg.key_gap
   fill_rect(cr, x, ky, total + 1, cfg.key_h, fg)
-  draw_text_center_mid(cr, x + total / 2, ky + cfg.key_h / 2, k.title, face, cfg.key_pt, ink)
+  draw_text_center_mid(cr, x + total / 2, ky + cfg.key_h / 2, k.title, face, cfg.header_pt, ink)
   local function line_y(i) return ky + cfg.key_h + (i - 1) * cfg.key_line_h + cfg.key_line_h / 2 + 4 end
   local sx, sw = x + cfg.sample_x, cfg.sample_w
   local tx = sx + sw + 8

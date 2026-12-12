@@ -167,30 +167,32 @@ theme.spacing = {
 -- Three lines under the ENV title (DATA, SRC, ADVISOR) with the date and time right-aligned on the first. Offsets are
 -- from the panel's own x/y; y is the first line's vertical center.
 theme.header = {
-  x = 32,
+  x = 46,       -- as OSA's status lines
   y = 30,
-  line_h = 18,
+  line_h = 22,  -- as OSA's status lines
   right_pad = 32,
-  font_pt = 16,
+  font_pt = 18, -- as OSA's status lines (theme.text.body_pt)
 }
 
 ----------------------------------------------------------------
 -- ATMOS box: sparklines, strips, time bar
 ----------------------------------------------------------------
--- A table flush with the box: METRIC | DATA | VALUE. Coordinates relative to the atmos box.
+-- A table inset from the box by a gutter (pad_x at the sides, top at the top and bottom): METRIC | DATA | VALUE.
+-- Coordinates relative to the atmos box. col_widths must add up to the box width minus 2 * pad_x.
 theme.atmos = {
-  top = 16,                      -- header bar
-  header_h = 24,
-  col_widths = { 88, 512, 88 },
-  row_h = 56,                    -- one sparkline row
-  plot_pad_x = 16,               -- inside the DATA column
-  plot_pad_y = 6,                -- inside a row
-  marker = 8,                    -- square on the newest indoor reading
-  event_tick = 10,
-  dash = { 4, 2 },               -- outdoor
-  dot = { 1, 3 },                -- advisor trigger
-  hatch = 6,                     -- spacing of the no-data hatching
-  tail_bins = 2,                 -- hatch only when this many newest 5-minute bins are missing
+  top = 16, -- gutter above the header bar and below the time bar
+  pad_x = 16, -- gutter left and right
+  header_h = 16, -- as OSA's table headers
+  col_widths = { 88, 480, 88 },
+  row_h = 56,      -- one sparkline row
+  plot_pad_x = 16, -- inside the DATA column
+  plot_pad_y = 6,  -- inside a row
+  marker = 8,      -- square on the newest indoor reading
+  event_tick = 20,
+  dash = { 4, 2 }, -- outdoor
+  dot = { 1, 3 },  -- advisor trigger
+  hatch = 6,       -- spacing of the no-data hatching
+  tail_bins = 2,   -- hatch only when this many newest 5-minute bins are missing
   header_pt = 16,
   label_pt = 18,
   unit_pt = 14,
@@ -200,17 +202,17 @@ theme.atmos = {
   -- advisor's own levels); `outdoor` draws the outdoor line and shows indoor/outdoor; `range` shows the 24 h low-high.
   -- The TEMP and DEW scales are always Fahrenheit; their unit label and numbers follow the weather profile's units.
   rows = {
-    { key = "co2_ppm",     label = "CO2",   unit = "PPM",   lo = 300, hi = 1200, trigger = "co2_ppm",   range = true },
-    { key = "voc_index",   label = "VOC",   unit = "INDEX", lo = 0,   hi = 400,  trigger = "voc_index", range = true },
-    { key = "nox_index",   label = "NOX",                   lo = 0,   hi = 20 },
-    { key = "pm25_ugm3",   label = "PM2.5", unit = "UG/M3", lo = 0,   hi = 20,   trigger = "pm25_ugm3", range = true, outdoor = true },
-    { key = "temp_f",      label = "TEMP",                  lo = 20,  hi = 100,  range = true,          outdoor = true },
-    { key = "dew_point_f", label = "DEW",                   lo = 10,  hi = 80,   range = true,          outdoor = true },
+    { key = "co2_ppm",     label = "CO2",   unit = "PPM",   lo = 300, hi = 1200,    trigger = "co2_ppm",   range = true },
+    { key = "voc_index",   label = "VOC",   unit = "INDEX", lo = 0,   hi = 400,     trigger = "voc_index", range = true },
+    { key = "nox_index",   label = "NOX",   lo = 0,         hi = 20 },
+    { key = "pm25_ugm3",   label = "PM2.5", unit = "UG/M3", lo = 0,   hi = 20,      trigger = "pm25_ugm3", range = true, outdoor = true },
+    { key = "temp_f",      label = "TEMP",  lo = 20,        hi = 100, range = true, outdoor = true },
+    { key = "dew_point_f", label = "DEW",   lo = 10,        hi = 80,  range = true, outdoor = true },
   },
   strips = {
-    top = 8,
+    top = 4,
     pitch = 16,
-    bar_h = 10,
+    bar_h = 6, -- as OSA's pollen bars
     label_pt = 14,
     items = { { key = "win", label = "WIN" }, { key = "hum", label = "HUM" }, { key = "htr", label = "HTR" },
       { key = "hvac", label = "HVAC" } },
@@ -228,16 +230,16 @@ theme.atmos = {
 -- WATCH LOG box (table and key)
 ----------------------------------------------------------------
 theme.watch = {
-  rows = 8,                      -- table rows; with more events the last one becomes "+N MORE"
-  skip = { windows = true, hum = true, htr = true },  -- no rows for these: their strips already show them
+  rows = 8,                                          -- table rows; with more events the last one becomes "+N MORE"
+  skip = { windows = true, hum = true, htr = true }, -- no rows for these: their strips already show them
   content_x = 16,
   content_y = 16,
-  header_h = 20,
+  header_h = 16, -- as OSA's table headers
   row_h = 20,
   col_widths = { 52, 68, 68, 68 },
-  header_pt = 14,
+  header_pt = 16,
   row_pt = 14,
-  key_gap = 12,
+  key_gap = 16,
   key_h = 16,
   key_line_h = 16,
   key_pt = 14,
@@ -248,12 +250,29 @@ theme.watch = {
   calm = "NO SIGNIFICANT CHANGES",
   no_data = "NO HISTORY",
   metrics = {
-    co2_ppm = "CO2", voc_index = "VOC", nox_index = "NOX", pm25_ugm3 = "PM 2.5", temp_f = "TEMP", dew_point_f = "DEW",
-    windows = "WINDOWS", hum = "HUMID", htr = "HEATER", indoor = "INDOOR", outdoor = "OUTDOOR",
+    co2_ppm = "CO2",
+    voc_index = "VOC",
+    nox_index = "NOX",
+    pm25_ugm3 = "PM 2.5",
+    temp_f = "TEMP",
+    dew_point_f = "DEW",
+    windows = "WINDOWS",
+    hum = "HUMID",
+    htr = "HEATER",
+    indoor = "INDOOR",
+    outdoor = "OUTDOOR",
   },
   events = {
-    spike = "SPIKE", step_up = "STEP UP", step_dn = "STEP DN", flat = "FLAT", gap = "GAP", opened = "OPENED",
-    closed = "CLOSED", on = "ON", off = "OFF", tagged = "TAGGED",
+    spike = "SPIKE",
+    step_up = "STEP UP",
+    step_dn = "STEP DN",
+    flat = "FLAT",
+    gap = "GAP",
+    opened = "OPENED",
+    closed = "CLOSED",
+    on = "ON",
+    off = "OFF",
+    tagged = "TAGGED",
   },
   key = {
     title = "KEY",
@@ -270,7 +289,7 @@ theme.watch = {
 ----------------------------------------------------------------
 theme.remarks = {
   content_x = 16,
-  content_y = 24,                -- first line's vertical center
+  content_y = 24, -- first line's vertical center
   line_h = 18,
   font_pt = 14,
   scroll_interval_sec = 5,       -- more lines than fit: step to the next remark this often, wrapping (as Doctor's DCM)
@@ -285,7 +304,9 @@ theme.remarks = {
     wind = "WIND %s/%02d",
     high7d = "7D HIGH // %s %s // %s",
     hvac_circ = "HVAC IN CIRCULATION MODE",
-    pm25_ugm3 = "PM2.5", voc_index = "VOC", co2_ppm = "CO2",
+    pm25_ugm3 = "PM2.5",
+    voc_index = "VOC",
+    co2_ppm = "CO2",
   },
 }
 
@@ -293,8 +314,8 @@ theme.remarks = {
 -- Data
 ----------------------------------------------------------------
 theme.data = {
-  stale_sec = 180,               -- AirGradient reading older than this: AG STALE, no current values
-  air_stale_sec = 7200,          -- as OSA's DATA line
+  stale_sec = 180,      -- AirGradient reading older than this: AG STALE, no current values
+  air_stale_sec = 7200, -- as OSA's DATA line
 }
 
 ----------------------------------------------------------------

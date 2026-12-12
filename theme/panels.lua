@@ -1,4 +1,4 @@
--- One panel, three boxes, all on the 8px grid. The ATMOS box holds a table flush with its border; WATCH LOG and REMARKS
+-- One panel, three boxes, all on the 8px grid. The ATMOS box holds a table inset from its border by a 16px gutter; WATCH LOG and REMARKS
 -- stack beside it and end level with it.
 local panels = {
   main = {
