@@ -172,6 +172,14 @@ theme.header = {
   line_h = 22,  -- as OSA's status lines
   right_pad = 32,
   font_pt = 18, -- as OSA's status lines (theme.text.body_pt)
+  -- The text after "ADVISOR //" scrolls left when it is longer than `chars` characters; the label stays put. The
+  -- scroll rests at the start and at the end for pause_sec, then jumps back. Conky redraws once a second, so it moves
+  -- `speed` whole characters per second.
+  marquee = {
+    chars = 50,
+    speed = 2,
+    pause_sec = 3,
+  },
 }
 
 ----------------------------------------------------------------
@@ -180,9 +188,9 @@ theme.header = {
 -- A table inset from the box by a gutter (pad_x at the sides, top at the top and bottom): METRIC | DATA | VALUE.
 -- Coordinates relative to the atmos box. col_widths must add up to the box width minus 2 * pad_x.
 theme.atmos = {
-  top = 16, -- gutter above the header bar and below the time bar
-  pad_x = 16, -- gutter left and right
-  header_h = 16, -- as OSA's table headers
+  top = 16,        -- gutter above the header bar and below the time bar
+  pad_x = 16,      -- gutter left and right
+  header_h = 16,   -- as OSA's table headers
   col_widths = { 88, 480, 88 },
   row_h = 56,      -- one sparkline row
   plot_pad_x = 16, -- inside the DATA column
@@ -292,7 +300,7 @@ theme.remarks = {
   content_y = 24, -- first line's vertical center
   line_h = 18,
   font_pt = 14,
-  scroll_interval_sec = 5,       -- more lines than fit: step to the next remark this often, wrapping (as Doctor's DCM)
+  scroll_interval_sec = 5, -- more lines than fit: step to the next remark this often, wrapping (as Doctor's DCM)
   words = {
     rh_low = "RH UNDER %d%% FOR %d H",
     aq_forecast = "AIRNOW %s: %s %s",

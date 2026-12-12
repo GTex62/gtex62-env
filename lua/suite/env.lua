@@ -198,22 +198,24 @@ local function source_line(a, h)
   return "SRC // AG" .. (label ~= "" and (" " .. upper(label)) or "") .. " | HA " .. stamp
 end
 
+-- The label stays put; the text after it may be longer than the line has room for, and the drawing code scrolls it.
 local function advisor_line(a)
   local v = a.fresh and a.doc.ventilation or nil
-  if not v then return "ADVISOR // --" end
-  if v.shadow then return "ADVISOR // SHADOW MODE" end
+  if not v then return "--" end
+  if v.shadow then return "SHADOW MODE" end
   local reason = tostring(v.reason or "--"):match("^[^|]*"):gsub("%s+$", "")
-  local line = "ADVISOR // " .. upper(reason)
+  local text = upper(reason)
   local since = iso_epoch(v.since)
-  if since then line = line .. " // SINCE " .. clock(since) end
-  return line
+  if since then text = text .. " // SINCE " .. clock(since) end
+  return text
 end
 
 function M.header(theme)
   local a, h = ag(theme), history()
   return {
     time = os.date("%Y.%m.%d // %H:%M"),
-    lines = { "DATA // " .. data_line(theme, a), source_line(a, h), advisor_line(a) },
+    lines = { "DATA // " .. data_line(theme, a), source_line(a, h) },
+    advisor = { label = "ADVISOR // ", text = advisor_line(a) },
   }
 end
 

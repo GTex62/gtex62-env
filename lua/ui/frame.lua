@@ -615,6 +615,19 @@ end
 -- ---------------------------------------------------------------------------
 -- Header: DATA / SRC / ADVISOR, date and time on the right
 -- ---------------------------------------------------------------------------
+
+-- How many characters of `text` to skip so a window of `chars` shows it scrolled left. A pure function of the clock, so
+-- nothing is stored: rest at the start, scroll `speed` characters a second to the end, rest, jump back.
+local function marquee_offset(text_len, chars, m)
+  local overflow = text_len - chars
+  if overflow <= 0 then return 0 end
+  local speed = math.max(1, tonumber(m.speed) or 2)
+  local pause = math.max(0, tonumber(m.pause_sec) or 3)
+  local steps = math.ceil(overflow / speed)
+  local t = os.time() % math.max(1, math.ceil(pause * 2 + steps))
+  if t < pause then return 0 end
+  return math.min(overflow, math.floor((t - pause) * speed))
+end
 local function draw_header(cr, panel, theme, widgets)
   local data = panel_data(widgets.env, "header", theme)
   if not data then return end
@@ -628,6 +641,20 @@ local function draw_header(cr, panel, theme, widgets)
     local room = right - x - (i == 1 and time_w + 16 or 0)
     local ly = y + (i - 1) * cfg.line_h
     draw_text_left_mid(cr, x, ly, fit_text(cr, line, face, pt, room), face, pt, theme.colors.fg)
+  end
+
+  -- ADVISOR: the label stays, the text after it scrolls when it is longer than the window (the font is monospaced)
+  local adv = data.advisor
+  if adv then
+    local ly = y + #data.lines * cfg.line_h
+    local label_w = text_width(cr, adv.label, face, pt)
+    local m = cfg.marquee or {}
+    local char_w = text_width(cr, "0", face, pt)
+    local chars = math.max(1, math.min(math.floor(tonumber(m.chars) or 44), math.floor((right - x - label_w) / char_w)))
+    local skip = marquee_offset(#adv.text, chars, m)
+    -- a fixed baseline, so the line does not jitter as different glyphs scroll in
+    draw_reading(cr, x, ly, adv.label, face, pt, theme.colors.fg)
+    draw_reading(cr, x + label_w, ly, adv.text:sub(skip + 1, skip + chars), face, pt, theme.colors.fg)
   end
 end
 
