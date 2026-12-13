@@ -14,7 +14,14 @@ local RUNTIME_ROOT = os.getenv("GTEX62_CONFIG_DIR") or os.getenv("GTEX62_CONKY_C
 local CACHE_ROOT = os.getenv("GTEX62_CACHE_DIR") or os.getenv("GTEX62_CONKY_CACHE_DIR")
     or (HOME .. "/.cache/gtex62-core")
 
+local SHARED_ASSETS_DIR = os.getenv("GTEX62_SHARED_ASSETS") or os.getenv("GTEX62_SHARED_ASSETS_DIR")
+    or (HOME .. "/.config/conky/gtex62-shared-assets")
+
 local json = dofile(SUITE_DIR .. "/lua/lib/json.lua")
+
+-- Expanded mode (theme/layout.lua) is the only one that reads the pollen file and reports it on the DATA line. Changing the
+-- mode needs a restart, so reading it once is enough.
+local EXPANDED = dofile(SUITE_DIR .. "/theme/layout.lua").expanded
 
 local BIN_S = 300
 
@@ -185,6 +192,38 @@ local function ag(theme)
 end
 
 -- ---------------------------------------------------------------------------
+-- Pollen: a seasonal curve, not a live reading
+-- ---------------------------------------------------------------------------
+-- The same way OSA does it: gtex62-shared-assets/data/pollen/pollen_mem_v2.csv (v1 as the fallback), one row per day of the
+-- year, read by the widget; no provider and no cache. `available` is false only when no file can be read; a file without
+-- today's row reads as zeros. Read again when the day changes, and every 30 seconds while the file is missing.
+local POLLEN = nil
+
+local function pollen_today()
+  local yday = tonumber(os.date("%j"))
+  local now = os.time()
+  if POLLEN and POLLEN.yday == yday and (POLLEN.available or now - POLLEN.at < 30) then return POLLEN end
+  local result = { yday = yday, at = now, available = false, tree = 0, grass = 0, weed = 0, mold = 0 }
+  for _, name in ipairs({ "pollen_mem_v2.csv", "pollen_mem_v1.csv" }) do
+    local text = read_file(SHARED_ASSETS_DIR .. "/data/pollen/" .. name)
+    if text then
+      result.available = true
+      for line in text:gmatch("[^\r\n]+") do
+        local d, tree, grass, weed, mold = line:match("^(%d+),(%-?[%d%.]+),(%-?[%d%.]+),(%-?[%d%.]+),(%-?[%d%.]+)")
+        if d and tonumber(d) == yday then
+          result.tree, result.grass, result.weed, result.mold =
+              tonumber(tree) or 0, tonumber(grass) or 0, tonumber(weed) or 0, tonumber(mold) or 0
+          break
+        end
+      end
+      break
+    end
+  end
+  POLLEN = result
+  return result
+end
+
+-- ---------------------------------------------------------------------------
 -- Header
 -- ---------------------------------------------------------------------------
 
@@ -195,6 +234,7 @@ local function data_line(theme, a)
   local air = load_json(shared("air", air_name, "current.json"))
   if air_status and air_status.state == "error" then return "FAULT - AIR CACHE ERROR" end
   if not air then return "PARTIAL - AIR CACHE MISSING" end
+  if EXPANDED and not pollen_today().available then return "PARTIAL - POLLEN CSV MISSING" end
   local updated = iso_epoch(air.provider_updated_at or air.generated_at)
   if updated and os.time() - updated > ((theme.data or {}).air_stale_sec or 7200) then return "STALE - AIR CACHE" end
 
@@ -474,11 +514,11 @@ function M.air(theme)
   local gases = {}
   for _, key in ipairs({ "o3", "no2", "so2", "co", "nh3" }) do gases[#gases + 1] = one(OUTDOOR_ROWS, key, outdoor) end
 
-  -- pollen: a seasonal curve the engine looks up for today (status.json "pollen"), not a live reading
-  local p = s and s.pollen or nil
+  -- pollen: today's value on the seasonal curve (the shared-assets CSV, as OSA reads it)
+  local p = pollen_today()
   local pollen = {}
   for _, item in ipairs({ { "TREE", "tree" }, { "GRASS", "grass" }, { "WEED", "weed" }, { "MOLD", "mold" } }) do
-    local v = p and tonumber(p[item[2]]) or nil
+    local v = p.available and tonumber(p[item[2]]) or nil
     pollen[#pollen + 1] = { label = item[1], v = reading(v, true), ratio = v and math.max(0, math.min(1, v / cfg.pollen.bar_max)) or 0 }
   end
 
