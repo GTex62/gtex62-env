@@ -351,7 +351,7 @@ function M.atmos(theme)
       ticks = {},
     }
     for _, e in ipairs(h and h.events or {}) do
-      if e.metric == row.key and e.kind ~= "gap" then
+      if e.metric == row.key and e.kind ~= "gap" and e.kind ~= "filled" then
         local pos = math.floor(e.t / bin) - first_bin
         if pos >= 0 and pos < n then r.ticks[#r.ticks + 1] = pos end
       end
@@ -580,7 +580,7 @@ local function event_value(e, unit)
     if e.metric == "pm25_ugm3" then return short(e.to) end
     return whole(e.to)
   end
-  if e.kind == "gap" and e.minutes then
+  if (e.kind == "gap" or e.kind == "filled") and e.minutes then
     if e.minutes < 60 then return whole(e.minutes) .. "M" end
     return whole(e.minutes / 60) .. "H"
   end

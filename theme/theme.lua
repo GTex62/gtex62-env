@@ -330,6 +330,7 @@ theme.watch = {
     step_dn = "STEP DN",
     flat = "FLAT",
     gap = "GAP",
+    filled = "FILLED",
     opened = "OPENED",
     closed = "CLOSED",
     on = "ON",
