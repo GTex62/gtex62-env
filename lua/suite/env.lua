@@ -76,10 +76,26 @@ local function status()
   return load_json(shared("airgradient", profile("airgradient", "indoor"), "status.json"))
 end
 
-local function history()
+local function read_history()
   local h = load_json(shared("airgradient", profile("airgradient", "indoor"), "history.json"))
   if h and h.v == 1 and h.t0 and h.n then return h end
   return nil
+end
+
+-- One snapshot per drawn frame: the drawing code calls begin_frame() first, and the AirGradient state and history are then
+-- read once and shared by every box. The AIR table's V and the ATMOS sparkline's NOW value come from the same document,
+-- so they never show different numbers for the same moment.
+local FRAME = nil
+
+function M.begin_frame()
+  FRAME = {}
+end
+
+local function history()
+  if FRAME and FRAME.history ~= nil then return FRAME.history or nil end
+  local h = read_history()
+  if FRAME then FRAME.history = h or false end
+  return h
 end
 
 -- "2026-12-10T21:41:24Z" or with a +hh:mm offset -> epoch, without starting a process.
@@ -153,12 +169,19 @@ end
 -- ---------------------------------------------------------------------------
 
 local function ag(theme)
+  if FRAME and FRAME.ag then return FRAME.ag end
+  local r
   local s = status()
-  if not s then return { state = "missing" } end
-  local seen = iso_epoch(s.generated_at)
-  local running = s.state == "ok" or s.state == "partial" or s.state == "degraded"
-  local limit = (theme.data or {}).stale_sec or 180
-  return { doc = s, state = s.state, running = running, fresh = running and seen ~= nil and os.time() - seen <= limit }
+  if not s then
+    r = { state = "missing" }
+  else
+    local seen = iso_epoch(s.generated_at)
+    local running = s.state == "ok" or s.state == "partial" or s.state == "degraded"
+    local limit = (theme.data or {}).stale_sec or 180
+    r = { doc = s, state = s.state, running = running, fresh = running and seen ~= nil and os.time() - seen <= limit }
+  end
+  if FRAME then FRAME.ag = r end
+  return r
 end
 
 -- ---------------------------------------------------------------------------
@@ -313,6 +336,195 @@ function M.atmos(theme)
     model.strips[#model.strips + 1] = { label = item.label, bins = bins, state = state }
   end
   return model
+end
+
+-- ---------------------------------------------------------------------------
+-- AIR (expanded mode): AQI and SOLAR bars, four tables
+-- ---------------------------------------------------------------------------
+-- The same conventions as OSA's ATMOS meters: three digits on the bars, two decimals under 100 in the tables, signed
+-- percentages, "---" for a value that is not there.
+
+local function with_commas(n)
+  local text = string.format("%d", n)
+  return (text:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
+end
+
+local function reading(v, whole)
+  local n = tonumber(v)
+  if not n then return "---" end
+  if n < 0 then n = 0 end
+  if not whole then
+    if math.floor(n * 100 + 0.5) / 100 < 100 then return string.format("%.2f", n) end
+    if math.floor(n * 10 + 0.5) / 10 < 1000 then return string.format("%.1f", n) end
+  end
+  n = round(n)
+  if n > 9999 then n = 9999 end
+  return with_commas(n)
+end
+
+local function extreme(v, whole)
+  local n = tonumber(v)
+  if not n then return "--" end
+  if n < 0 then n = 0 end
+  if not whole and n < 100 then
+    local r = math.floor(n * 10 + 0.5) / 10
+    if r == 0 then return "0" end
+    if r < 100 then return string.format("%.1f", r) end
+  end
+  n = round(n)
+  if n >= 10000 then return string.format("%dk", math.min(99, round(n / 1000))) end
+  return string.format("%d", n)
+end
+
+local function change(pct)
+  local n = tonumber(pct)
+  if not n then return "--" end
+  n = math.floor(n + 0.5)
+  if n > 999 then n = 999 elseif n < -999 then n = -999 end
+  if n == 0 then return "0%" end
+  return string.format("%+d%%", n)
+end
+
+-- Indoor rows: key is the name in status.json (particles sit under "pm"); the trend and the extremes use the same key.
+local INDOOR_ROWS = {
+  { "PM 2.5", "pm25_ugm3" }, { "PM 10", "pm10_ugm3" }, { "PM 1", "pm1_ugm3" }, { "PM 0.3", "pm03_per_dl", true },
+  { "CO2", "co2_ppm", true }, { "VOC", "voc_index", true }, { "NOX", "nox_index", true },
+}
+-- Outdoor rows: key is the name in the air provider's cache (selected, trend, extremes).
+local OUTDOOR_ROWS = {
+  { "PM 2.5", "pm2_5" }, { "PM 10", "pm10" }, { "OZONE", "o3" }, { "NO2", "no2" }, { "SO2", "so2" }, { "CO", "co" },
+  { "NH3", "nh3" },
+}
+
+local function find(list, key)
+  for _, r in ipairs(list) do
+    if r[2] == key then return r end
+  end
+end
+
+local function age_ok(text, limit)
+  local at = iso_epoch(text)
+  return not at or os.time() - at <= limit
+end
+
+-- 0..100 for a bar; nil when the cache has no value
+local function percent(v)
+  local n = tonumber(v)
+  if not n then return nil end
+  if n <= 1 then n = n * 100 end
+  return math.max(0, math.min(100, n))
+end
+
+function M.air(theme)
+  local a = ag(theme)
+  local cfg = theme.air
+  local stale = (theme.data or {}).air_stale_sec or 7200
+  local s = a.fresh and a.doc or nil
+
+  -- outdoor: the air provider's selected readings and its trend block, each used only while it is fresh
+  local air_name = profile("air", "home")
+  local cur = load_json(shared("air", air_name, "current.json"))
+  if cur and not age_ok(cur.provider_updated_at or cur.generated_at, stale) then cur = nil end
+  local extras = load_json(shared("air", air_name, "extras.json"))
+  local trend = extras and extras.trend
+  if trend and not (trend.ok ~= false and trend.computed_at and age_ok(trend.computed_at, cfg.trend_stale_sec or 5400)) then
+    trend = nil
+  end
+
+  local function outdoor(label, key)
+    local tv, te = trend and trend.values or {}, trend and trend.extremes or {}
+    local tk, ek = tv[key] or {}, te[key] or {}
+    return {
+      label = label, src = "OUT", v = reading(cur and cur.selected and cur.selected[key]),
+      t1 = trend and change(tk.h1_pct) or "", t24 = trend and change(tk.h24_pct) or "",
+      hi = trend and extreme(ek.hi) or "", lo = trend and extreme(ek.lo) or "",
+    }
+  end
+
+  local function indoor(label, key, whole)
+    local tk = s and s.trend and s.trend[key] or {}
+    local ek = s and s.extremes and s.extremes[key] or {}
+    local have = s ~= nil and s.trend ~= nil
+    return {
+      label = label, src = "IN", v = reading(s and (s[key] or (s.pm or {})[key]), whole),
+      t1 = have and change(tk.h1_pct) or "", t24 = have and change(tk.h24_pct) or "",
+      hi = have and extreme(ek.hi, whole) or "", lo = have and extreme(ek.lo, whole) or "",
+    }
+  end
+
+  local function pair(label, out_key, in_key)
+    local o, i = outdoor(label, out_key), indoor(label, in_key)
+    i.label = ""
+    return o, i
+  end
+  local function one(list, key, make)
+    local r = find(list, key)
+    return make(r[1], r[2], r[3])
+  end
+
+  local pm25_out, pm25_in = pair("PM 2.5", "pm2_5", "pm25_ugm3")
+  local pm10_out, pm10_in = pair("PM 10", "pm10", "pm10_ugm3")
+  local particles = {
+    pm25_out, pm25_in, pm10_out, pm10_in,
+    one(INDOOR_ROWS, "pm1_ugm3", indoor), one(INDOOR_ROWS, "pm03_per_dl", indoor),
+  }
+  local room = {
+    one(INDOOR_ROWS, "co2_ppm", indoor), one(INDOOR_ROWS, "voc_index", indoor), one(INDOOR_ROWS, "nox_index", indoor),
+  }
+  local gases = {}
+  for _, key in ipairs({ "o3", "no2", "so2", "co", "nh3" }) do gases[#gases + 1] = one(OUTDOOR_ROWS, key, outdoor) end
+
+  -- pollen: a seasonal curve the engine looks up for today (status.json "pollen"), not a live reading
+  local p = s and s.pollen or nil
+  local pollen = {}
+  for _, item in ipairs({ { "TREE", "tree" }, { "GRASS", "grass" }, { "WEED", "weed" }, { "MOLD", "mold" } }) do
+    local v = p and tonumber(p[item[2]]) or nil
+    pollen[#pollen + 1] = { label = item[1], v = reading(v, true), ratio = v and math.max(0, math.min(1, v / cfg.pollen.bar_max)) or 0 }
+  end
+
+  -- AQI bars: the outdoor air cache, AirNow's AQI and OpenWeather's 1 to 5 category
+  local anw = cur and cur.airnow and tonumber(cur.airnow.aqi) or nil
+  local owm = cur and cur.openweather and tonumber(cur.openweather.aqi) or nil
+  local aqi = {
+    { label = "ANW", text = anw and string.format("%03d", round(anw)) or "---", ratio = anw and math.min(1, anw / 300) or 0 },
+    { label = "OWM", text = owm and string.format("%03d", round(owm)) or "---", ratio = owm and math.min(1, owm / 5) or 0 },
+  }
+
+  -- SOLAR bars: the solar provider's normalized UV and RAD
+  local sol = load_json(shared("solar", profile("solar", "home"), "current.json"))
+  if sol and not age_ok(sol.provider_updated_at or sol.generated_at, stale) then sol = nil end
+  local norm, vals = sol and sol.norm or {}, sol and sol.values or {}
+  local uv, rad = percent(norm.UV), percent(norm.RAD)
+  local solar = {
+    { label = "UV", text = tonumber(vals.UV) and string.format("%.1f", tonumber(vals.UV)) or "---", ratio = uv and uv / 100 or 0 },
+    { label = "RAD", text = tonumber(vals.RAD) and string.format("%d", round(tonumber(vals.RAD))) or "---", ratio = rad and rad / 100 or 0 },
+  }
+
+  return {
+    aqi = aqi, solar = solar,
+    tables = { particles, room, gases },
+    pollen = pollen,
+  }
+end
+
+-- The CLEAN AIR meter (expanded mode): which side is cleaner right now. The engine does all the work (PM sub-indices,
+-- the indoor smoothing, the deadband, the scale, staleness) and publishes it in status.json:
+--   clean_air = { state = "ok" | "stale" | "missing", indoor = 12, outdoor = 24, position = -0.24 }
+-- indoor and outdoor are each side's PM sub-index; position runs from -1 to 1 (the difference over the full scale), negative
+-- when the inside is cleaner. The widget only draws it. Anything but a fresh "ok" is drawn as no data.
+function M.clean_air(theme)
+  local a = ag(theme)
+  local c = a.fresh and a.doc and a.doc.clean_air or nil
+  local words = theme.header.meter
+  if not c or c.state ~= "ok" or not tonumber(c.indoor) or not tonumber(c.outdoor) or not tonumber(c.position) then
+    return { ok = false, inside = words.none, outside = words.none, position = 0 }
+  end
+  return {
+    ok = true,
+    inside = string.format(words.value, round(c.indoor)),
+    outside = string.format(words.value, round(c.outdoor)),
+    position = math.max(-1, math.min(1, tonumber(c.position))),
+  }
 end
 
 -- ---------------------------------------------------------------------------

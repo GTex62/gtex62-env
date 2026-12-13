@@ -1,6 +1,6 @@
 ---@diagnostic disable: undefined-global
--- Chassis drawing (background, frame shadow/lights FX, panel box + title, footer) plus the ENV header and the ATMOS,
--- WATCH LOG and REMARKS content. Each box reads a ready-to-draw view model from lua/suite/env.lua; this file only lays out
+-- Chassis drawing (background, frame shadow/lights FX, panel box + title, footer) plus the ENV header, the AIR box and
+-- CLEAN AIR meter (expanded mode) and the ATMOS, WATCH LOG and REMARKS content. Each box reads a ready-to-draw view model from lua/suite/env.lua; this file only lays out
 -- what it is handed. The chassis part mirrors gtex62-doctor/lua/ui/frame.lua (itself a mirror of OSA's).
 
 local M = {}
@@ -628,6 +628,42 @@ local function marquee_offset(text_len, chars, m)
   if t < pause then return 0 end
   return math.min(overflow, math.floor((t - pause) * speed))
 end
+-- Expanded mode: the CLEAN AIR meter is a horizontal line centered over the ATMOS box. Returns its left and right ends
+-- (absolute x) and its center, or nil when the panel has no AIR box.
+local function meter_span(panel, theme)
+  local atmos = panel.boxes and panel.boxes.air and panel.boxes.atmos
+  if not atmos then return nil end
+  local m = theme.header.meter
+  local center = panel.x + atmos.x + atmos.width / 2
+  return center - m.width / 2, center + m.width / 2, center
+end
+
+local function draw_clean_air(cr, panel, theme, widgets)
+  local x0, x1, cx = meter_span(panel, theme)
+  local model = x0 and panel_data(widgets.env, "clean_air", theme)
+  if not model then return end
+  local m = theme.header.meter
+  local fg, face, pt = theme.colors.fg, theme.fonts.data, m.pt
+  local top = panel.y
+  local line_y = math.floor(top + m.line_y)
+  draw_text_center_mid(cr, cx, top + m.title_y, m.title, face, pt, fg)
+  draw_text_left_mid(cr, x0, top + m.value_y, model.inside, face, pt, fg)
+  draw_text_right_mid(cr, x1, top + m.value_y, model.outside, face, pt, fg)
+  draw_text_left_mid(cr, x0, top + m.label_y, m.inside, face, pt, fg)
+  draw_text_right_mid(cr, x1, top + m.label_y, m.outside, face, pt, fg)
+  draw_hline(cr, x0, x1, line_y, theme.strokes.line, fg)
+  draw_vline(cr, math.floor(cx), line_y + 0.5 - m.tick_h / 2, line_y + 0.5 + m.tick_h / 2, theme.strokes.line, fg)
+  -- the marker moves toward the cleaner side; without data it is an outline at the center
+  local mx = math.floor(cx + model.position * (x1 - x0) / 2 - m.marker / 2 + 0.5)
+  local my = line_y + 0.5 - m.marker / 2
+  if model.ok then
+    fill_rect(cr, mx, my, m.marker, m.marker, fg)
+  else
+    fill_rect(cr, mx, my, m.marker, m.marker, theme.colors.bg)
+    draw_rect(cr, mx, my, m.marker, m.marker, theme.strokes.line, fg)
+  end
+end
+
 local function draw_header(cr, panel, theme, widgets)
   local data = panel_data(widgets.env, "header", theme)
   if not data then return end
@@ -637,8 +673,11 @@ local function draw_header(cr, panel, theme, widgets)
   local right = panel.x + panel.width - cfg.right_pad
   local time_w = text_width(cr, data.time, face, pt)
   draw_text_right_mid(cr, right, y, data.time, face, pt, theme.colors.fg)
+  -- with the CLEAN AIR meter the lines stop short of its left end, which is also well clear of the date
+  local meter_x0 = meter_span(panel, theme)
+  local text_right = meter_x0 and (meter_x0 - cfg.meter.gap) or right
   for i, line in ipairs(data.lines) do
-    local room = right - x - (i == 1 and time_w + 16 or 0)
+    local room = text_right - x - ((i == 1 and not meter_x0) and time_w + 16 or 0)
     local ly = y + (i - 1) * cfg.line_h
     draw_text_left_mid(cr, x, ly, fit_text(cr, line, face, pt, room), face, pt, theme.colors.fg)
   end
@@ -650,12 +689,135 @@ local function draw_header(cr, panel, theme, widgets)
     local label_w = text_width(cr, adv.label, face, pt)
     local m = cfg.marquee or {}
     local char_w = text_width(cr, "0", face, pt)
-    local chars = math.max(1, math.min(math.floor(tonumber(m.chars) or 44), math.floor((right - x - label_w) / char_w)))
+    local chars = math.max(1, math.min(math.floor(tonumber(m.chars) or 44), math.floor((text_right - x - label_w) / char_w)))
     local skip = marquee_offset(#adv.text, chars, m)
     -- a fixed baseline, so the line does not jitter as different glyphs scroll in
     draw_reading(cr, x, ly, adv.label, face, pt, theme.colors.fg)
     draw_reading(cr, x + label_w, ly, adv.text:sub(skip + 1, skip + chars), face, pt, theme.colors.fg)
   end
+end
+
+-- ---------------------------------------------------------------------------
+-- AIR (expanded mode): AQI and SOLAR bar meters beside four tables, in OSA's ATMOS look
+-- ---------------------------------------------------------------------------
+
+-- Right-aligned on the baseline a digit has, so "--" and "%" do not float.
+local function draw_text_right_digit_mid(cr, x, y, text, face, pt, color)
+  if not text or text == "" then return end
+  set_rgb(cr, color)
+  cairo_select_font_face(cr, face, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL)
+  cairo_set_font_size(cr, pt)
+  local ext, ref = cairo_text_extents_t:create(), cairo_text_extents_t:create()
+  cairo_text_extents(cr, text, ext)
+  cairo_text_extents(cr, "0", ref)
+  cairo_move_to(cr, x - (ext.width + ext.x_bearing), y + (ref.height / 2))
+  cairo_show_text(cr, text)
+end
+
+local function header_cell(cr, theme, x, y, w, h, label, pt)
+  fill_rect(cr, x, y, w, h, theme.colors.fg)
+  draw_text_center_mid(cr, x + w / 2, y + h / 2, label, theme.fonts.data, pt, theme.colors.ink)
+end
+
+-- A header, a center rule with ticks, two bars growing from the bottom with their values above, a footer naming the bars.
+local function draw_air_meter(cr, theme, x, y, w, h, label, bars)
+  local cfg, m = theme.air, theme.air.meter
+  local fg, face, line = theme.colors.fg, theme.fonts.data, theme.strokes.line
+  local footer_y = y + h - m.footer_h
+  local body_top = y + cfg.header_h + 2
+  local body_h = footer_y - body_top
+  local cx = x + math.floor(w / 2)
+
+  header_cell(cr, theme, x, y, w, cfg.header_h, label, cfg.header_pt)
+  fill_rect(cr, x, y + cfg.header_h + 1, w, line, fg)
+  fill_rect(cr, cx, body_top, line, body_h, fg)
+  for i = 1, 11 do
+    local len = (i == 6 and m.marks.long) or ((i == 3 or i == 9) and m.marks.medium) or m.marks.short
+    fill_rect(cr, cx - math.floor(len / 2), body_top + math.floor(body_h * (i / 12) + 0.5), len, line, fg)
+  end
+
+  local total = #bars * m.bar_w + (#bars - 1) * m.bar_gap
+  for i, bar in ipairs(bars) do
+    local bx = cx - total / 2 + (i - 1) * (m.bar_w + m.bar_gap)
+    local fill = math.floor(body_h * math.max(0, math.min(1, bar.ratio)) + 0.5)
+    if fill > 0 then fill_rect(cr, bx, footer_y - fill, m.bar_w, fill, fg) end
+    local vx = cx + (i == 1 and -m.value_spread or m.value_spread)
+    draw_text_center_mid(cr, vx, y + m.value_y, bar.text, face, m.value_pt, fg)
+  end
+
+  local half = (w - m.footer_gap) / 2
+  header_cell(cr, theme, x, footer_y, half, m.footer_h, bars[1].label, cfg.header_pt)
+  header_cell(cr, theme, x + half + m.footer_gap, footer_y, half, m.footer_h, bars[2].label, cfg.header_pt)
+end
+
+-- METRIC | SRC | (V) | 1H 24H | HI LO. Vertical rules only between the column groups, as OSA's pollution table.
+local function draw_air_table(cr, theme, x, y, w, rows)
+  local cfg = theme.air
+  local fg, face, line = theme.colors.fg, theme.fonts.data, theme.strokes.line
+  local c, gap = cfg.col_widths, cfg.header_gap
+  local metric_w = w - (c.src + c.v + c.t1 + c.t24 + c.hi + c.lo) - 6 * gap
+  local xs = {}
+  local at = x
+  for i, width in ipairs({ metric_w, c.src, c.v, c.t1, c.t24, c.hi, c.lo }) do
+    xs[i] = { at, width }
+    at = at + width + gap
+  end
+  for i, label in ipairs(cfg.headers) do header_cell(cr, theme, xs[i][1], y, xs[i][2], cfg.header_h, label, cfg.header_pt) end
+  fill_rect(cr, x, y + cfg.header_h + 1, w, line, fg)
+
+  local first = y + cfg.header_h + 12
+  local last = first + (#rows - 1) * cfg.row_h
+  for _, col in ipairs({ 3, 4, 6 }) do fill_rect(cr, xs[col][1] - 1, y + cfg.header_h + 3, line, last + 7 - (y + cfg.header_h + 3), fg) end
+  for i, row in ipairs(rows) do
+    local my = first + (i - 1) * cfg.row_h
+    draw_text_left_mid(cr, x, my, row.label, face, cfg.row_pt, fg)
+    draw_text_center_mid(cr, xs[2][1] + xs[2][2] / 2, my, row.src, face, cfg.row_pt, fg)
+    for i, key in ipairs({ "v", "t1", "t24", "hi", "lo" }) do
+      local col = xs[i + 2]
+      draw_text_right_digit_mid(cr, col[1] + col[2] - 2, my, row[key], face, cfg.row_pt, fg)
+    end
+  end
+end
+
+-- TREE, GRASS, WEED, MOLD: a label, a bar and the number.
+local function draw_air_pollen(cr, theme, x, y, w, rows)
+  local cfg, p = theme.air, theme.air.pollen
+  local fg, face = theme.colors.fg, theme.fonts.data
+  local gap, value_w = cfg.header_gap, cfg.col_widths.v
+  local bar_x = x + p.label_w + gap
+  local bar_w = w - p.label_w - gap * 2 - value_w
+  header_cell(cr, theme, x, y, p.label_w + gap + bar_w, cfg.header_h, p.title, cfg.header_pt)
+  header_cell(cr, theme, x + w - value_w, y, value_w, cfg.header_h, cfg.headers[3], cfg.header_pt)
+  fill_rect(cr, x, y + cfg.header_h + 1, w, theme.strokes.line, fg)
+  for i, row in ipairs(rows) do
+    local my = y + cfg.header_h + 12 + (i - 1) * cfg.row_h
+    draw_text_left_mid(cr, x, my, row.label, face, cfg.row_pt, fg)
+    local fill = math.floor(bar_w * row.ratio + 0.5)
+    if fill > 0 then fill_rect(cr, bar_x, my - p.bar_h / 2, fill, p.bar_h, fg) end
+    draw_text_right_digit_mid(cr, x + w - 2, my, row.v, face, cfg.row_pt, fg)
+  end
+end
+
+local function draw_air(cr, panel, theme, widgets)
+  local box = panel.boxes and panel.boxes.air
+  local model = box and panel_data(widgets.env, "air", theme)
+  if not model then return end
+  local cfg = theme.air
+  local x, y = panel.x + box.x + cfg.pad_x, panel.y + box.y + cfg.top
+  local table_x = x + cfg.meter_w + cfg.meter_gap
+  local table_w = box.width - cfg.pad_x * 2 - cfg.meter_w - cfg.meter_gap
+  local function height(rows) return cfg.header_h + #rows * cfg.row_h end
+
+  local t1, t2, t3, t4 = model.tables[1], model.tables[2], model.tables[3], model.pollen
+  local y2 = y + height(t1) + cfg.table_gap
+  local y3 = y2 + height(t2) + cfg.table_gap
+  local y4 = y3 + height(t3) + cfg.table_gap
+  draw_air_table(cr, theme, table_x, y, table_w, t1)
+  draw_air_table(cr, theme, table_x, y2, table_w, t2)
+  draw_air_table(cr, theme, table_x, y3, table_w, model.tables[3])
+  draw_air_pollen(cr, theme, table_x, y4, table_w, t4)
+  draw_air_meter(cr, theme, x, y, cfg.meter_w, y2 + height(t2) - y, "AQI", model.aqi)
+  draw_air_meter(cr, theme, x, y3, cfg.meter_w, y4 + height(t4) - y3, "SOLAR", model.solar)
 end
 
 -- ---------------------------------------------------------------------------
@@ -969,12 +1131,16 @@ function M.draw(cr, theme, layout, panels, widgets)
   fill_rect(cr, frame.x, frame.y, frame.width, frame.height, theme.colors.bg)
   draw_frame_shadow(cr, frame, theme)
 
+  if widgets.env and widgets.env.begin_frame then widgets.env.begin_frame() end   -- one data snapshot for every box
+
   local resolved_panels = resolve_panels(panels or {}, layout)
   for _, panel in pairs(resolved_panels) do
     draw_rect(cr, panel.x, panel.y, panel.width, panel.height, theme.strokes.line, theme.colors.fg)
     draw_panel_title(cr, panel, theme)
     draw_panel_boxes(cr, panel, theme)
     draw_header(cr, panel, theme, widgets)
+    draw_clean_air(cr, panel, theme, widgets)
+    draw_air(cr, panel, theme, widgets)
     draw_atmos(cr, panel, theme, widgets)
     draw_watch(cr, panel, theme, widgets)
     draw_remarks(cr, panel, theme, widgets)

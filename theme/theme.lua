@@ -180,6 +180,24 @@ theme.header = {
     speed = 2,
     pause_sec = 3,
   },
+  -- Expanded mode only: the CLEAN AIR meter, a horizontal line centered over the ATMOS box. The header lines on the left
+  -- stop `gap` short of its left end. y values are from the panel's top.
+  meter = {
+    title = "CLEAN AIR",
+    inside = "INSIDE",
+    outside = "OUTSIDE",
+    value = "PM %d", -- each side's PM sub-index, at its own end (a comparison of PM readings, not an official AQI)
+    none = "---",
+    width = 480,
+    gap = 16,
+    title_y = 20,
+    value_y = 30,
+    line_y = 42,
+    tick_h = 20,
+    label_y = 54,
+    pt = 14,
+    marker = 8,
+  },
 }
 
 ----------------------------------------------------------------
@@ -232,6 +250,40 @@ theme.atmos = {
     label_hours = 6,
     font_pt = 14,
   },
+}
+
+----------------------------------------------------------------
+-- AIR box (expanded mode): AQI and SOLAR bars beside four tables
+----------------------------------------------------------------
+-- The look of OSA's ATMOS meters, in a box as wide as OSA's. Coordinates are relative to the AIR box, inset by a gutter
+-- (top and pad_x). The tables stack with a gap between them and the two bar meters sit beside them: AQI spans the first
+-- two tables, SOLAR the last two. 6 + 3 + 5 + 4 rows of 20 px, four 16 px headers and three 8 px gaps fill the box.
+theme.air = {
+  top = 16,
+  pad_x = 16,
+  header_h = 16,   -- as OSA's table headers
+  header_gap = 2,  -- between header cells
+  header_pt = 16,
+  row_h = 20,
+  row_pt = 14,
+  table_gap = 8,
+  meter_w = 68,
+  meter_gap = 8,
+  -- widths of the table's columns; METRIC takes what is left
+  col_widths = { src = 36, v = 52, t1 = 52, t24 = 52, hi = 48, lo = 48 },
+  trend_stale_sec = 5400, -- the outdoor 1H, 24H, HI and LO columns blank out when the air provider's trend is older (as OSA)
+  headers = { "METRIC", "SRC", "(V)", "1H", "24H", "HI", "LO" },
+  meter = {
+    value_y = 34,    -- the two values, from the meter's top
+    value_pt = 14,
+    value_spread = 22,
+    bar_w = 8,
+    bar_gap = 16,
+    footer_h = 16,
+    footer_gap = 2,
+    marks = { short = 5, medium = 8, long = 11 },
+  },
+  pollen = { title = "POLLEN // SEASONAL", label_w = 56, bar_h = 6, bar_max = 100 },
 }
 
 ----------------------------------------------------------------
