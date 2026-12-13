@@ -13,6 +13,9 @@ local DEPENDENCIES = {
   theme = {
     SUITE_DIR .. "/theme/palettes.lua",
   },
+  panels = {
+    SUITE_DIR .. "/theme/layout.lua",
+  },
 }
 
 local CACHE = {

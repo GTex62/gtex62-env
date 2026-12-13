@@ -290,7 +290,7 @@ local function frame_light_color(cfg, theme, fallback)
   }
 end
 
-local function draw_frame_lights(cr, frame, theme)
+local function draw_frame_lights(cr, frame, theme, light_count_override)
   local cfg = theme.frame_lights or {}
   if not frame_lights_enabled(cfg, theme) then
     return
@@ -303,7 +303,7 @@ local function draw_frame_lights(cr, frame, theme)
 
   local stroke = tonumber(theme.strokes and (theme.strokes.frame or theme.strokes.line)) or 1
   local top_frame_y_offset = tonumber(cfg.top_frame_y_offset) or 0
-  local light_count = math.max(1, math.floor(tonumber(cfg.light_count) or 1))
+  local light_count = math.max(1, math.floor(tonumber(light_count_override) or tonumber(cfg.light_count) or 1))
   local light_gap = tonumber(cfg.light_gap) or 0
   local radius_scale = tonumber(cfg.radius_scale) or 1
   local radius_y_scale = tonumber(cfg.radius_y_scale) or 1
@@ -982,7 +982,7 @@ function M.draw(cr, theme, layout, panels, widgets)
 
   draw_chassis_footer(cr, theme, frame)
 
-  draw_frame_lights(cr, frame, theme)
+  draw_frame_lights(cr, frame, theme, layout.light_count)
 
   draw_frame_rect(
     cr,
