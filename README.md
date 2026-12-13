@@ -27,6 +27,10 @@ on, and a short log of what changed. The suite only draws; the engine gathers th
 
 *`lcd_midnightbluegray` palette.*
 
+![gtex62-env expanded mode, lcd_midnightred palette](screenshots/env-main-lcd_midnightred-expanded.jpg)
+
+*Expanded mode (`layout.mode = "expanded"`), `lcd_midnightred` palette.*
+
 ## Requirements
 
 - An [AirGradient](https://www.airgradient.com/) indoor monitor reachable on your network
