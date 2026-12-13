@@ -14,6 +14,7 @@ on, and a short log of what changed. The suite only draws; the engine gathers th
 - [Requirements](#requirements)
 - [Quick Start](#quick-start)
 - [Setup](#setup)
+- [Expanded Mode](#expanded-mode)
 - [Reading the Widget](#reading-the-widget)
 - [Customization](#customization)
 - [Troubleshooting](#troubleshooting)
@@ -31,7 +32,7 @@ on, and a short log of what changed. The suite only draws; the engine gathers th
 - An [AirGradient](https://www.airgradient.com/) indoor monitor reachable on your network
 - Conky with Lua and Cairo support, for example `conky-all`
 - `bash`, `curl`, `jq`, `python3` (3.11 or newer)
-- `gtex62-core` 0.22.0 or newer (0.22.1 for Celsius)
+- `gtex62-core` 0.22.0 or newer (0.22.1 for Celsius, 0.23.0 for expanded mode)
 - The font `GTex62 OSA` from `gtex62-shared-assets` (core's `scripts/install-fonts.sh` installs it). Titles use
   `Eurostile LT Std`, a commercial font that is not included; without it another font is substituted
 - An OpenWeather API key for the outdoor lines and the advisor; an AirNow key is optional
@@ -76,6 +77,23 @@ Restart ENV after changing these.
 
 Without Home Assistant the sparklines cover the hours the suite was running, and the strips read `--`.
 
+## Expanded Mode
+
+Expanded mode adds an **AIR** box on the left and a **CLEAN AIR** meter in the header, and moves the other boxes to the right.
+The frame grows from 1080 to 1584 px wide at scale 1.00. It needs `gtex62-core` 0.23.0 or newer. Standard mode, the
+default, is unchanged.
+
+1. In `theme/layout.lua` set `layout.mode = "expanded"` and restart ENV.
+2. The SOLAR bars read the solar cache, which the launcher already refreshes. To name its profile, add `solar = "home"`
+   under `[profiles]` in `~/.config/gtex62-core/suites/env.toml` (`home` is the default).
+3. The pollen table reads `gtex62-shared-assets/data/pollen/pollen_mem_v2.csv`, as OSA does.
+
+**Placement.** The expanded widget is 504 px wider than standard (1980 px against 1350 at scale 1.25), so centered it can reach
+a neighbouring widget on some monitors. `layout.placement` in `theme/layout.lua` holds `alignment`, `gap_x` and `gap_y` for
+each mode, and switching `layout.mode` needs no other edit. Set the expanded entry for your screen, for example
+`alignment = "middle_right"` with `gap_x` the distance in pixels from the right edge of the screen. Keep a value like that out
+of commits if you share your copy.
+
 ## Reading the Widget
 
 | Part | Content |
@@ -86,6 +104,8 @@ Without Home Assistant the sparklines cover the hours the suite was running, and
 | ATMOS | 24 hours of CO2, VOC, NOx, PM2.5, temperature and dew point. The newest reading is at the right edge |
 | VALUE | Current reading, `indoor/outdoor` where both exist, over the 24-hour indoor low-high |
 | Strips | Windows, humidifier, heater, HVAC: filled while on (HVAC: heating or cooling, not the fan alone) |
+| AIR (expanded) | AQI and SOLAR bars beside three tables of `OUT` and `IN` readings (value, 1H and 24H change, 7-day high and low) and a seasonal pollen table. Rows ATMOS also shows are kept, from the same reading |
+| CLEAN AIR (expanded) | A line over the ATMOS box that compares indoor and outdoor air by PM only. The marker moves toward the cleaner side: left (`INSIDE`) means the air indoors is cleaner. Each end shows that side's PM index. A comparison, not an official AQI |
 | WATCH LOG | The most notable changes in the readings, oldest first. Window and plug switching shows on the strips |
 | REMARKS | Dry spells, forecasts, weather notices, a rare high of the last 7 days, wind, thermostat circulation mode |
 
@@ -100,7 +120,7 @@ Everything is in `theme/`:
 
 - `theme.lua`: monitor (`theme.monitor_head`), vertical scales (`theme.atmos.rows`), Watch Log row count, which events
   it leaves out (`theme.watch.skip`) and all of its words, remark wording
-- `layout.lua`: `layout.scale`
+- `layout.lua`: `layout.scale`, `layout.mode` (`standard` or `expanded`) and `layout.placement`
 - `palettes.lua`: the same catalog as the other suites
 
 TEMP and DEW are shown in Celsius when the weather profile asks for it (`units = "metric"` under `[request]` in
@@ -118,6 +138,8 @@ airgradient profile. The full rules are in
 | `AG STALE` | The sensor has not answered for three minutes |
 | `PARTIAL - AIR CACHE MISSING` | The air provider has not written yet |
 | Strips read `--` | No Home Assistant data in the last 20 minutes |
+| `PARTIAL - POLLEN CSV MISSING` (expanded) | `gtex62-shared-assets/data/pollen/pollen_mem_v2.csv` was not found |
+| CLEAN AIR reads `---` (expanded) | The engine has no `clean_air` block yet: `gtex62-core` older than 0.23.0, `[clean_air] enabled = false`, no outdoor air data, or the sensor is stale |
 | Anything else | Launch `gtex62-doctor` |
 
 ## Repository Layout
