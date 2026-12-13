@@ -689,7 +689,7 @@ local function draw_header(cr, panel, theme, widgets)
     local label_w = text_width(cr, adv.label, face, pt)
     local m = cfg.marquee or {}
     local char_w = text_width(cr, "0", face, pt)
-    local chars = math.max(1, math.min(math.floor(tonumber(m.chars) or 44), math.floor((text_right - x - label_w) / char_w)))
+    local chars = math.max(1, math.min(math.floor(tonumber(meter_x0 and m.chars_expanded or m.chars) or 44), math.floor((text_right - x - label_w) / char_w)))
     local skip = marquee_offset(#adv.text, chars, m)
     -- a fixed baseline, so the line does not jitter as different glyphs scroll in
     draw_reading(cr, x, ly, adv.label, face, pt, theme.colors.fg)

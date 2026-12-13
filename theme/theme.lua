@@ -174,9 +174,11 @@ theme.header = {
   font_pt = 18, -- as OSA's status lines (theme.text.body_pt)
   -- The text after "ADVISOR //" scrolls left when it is longer than `chars` characters; the label stays put. The
   -- scroll rests at the start and at the end for pause_sec, then jumps back. Conky redraws once a second, so it moves
-  -- `speed` whole characters per second.
+  -- `speed` whole characters per second. `chars_expanded` replaces `chars` in expanded mode, where the CLEAN AIR meter
+  -- leaves less room.
   marquee = {
     chars = 50,
+    chars_expanded = 32,
     speed = 2,
     pause_sec = 3,
   },
