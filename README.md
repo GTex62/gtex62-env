@@ -123,7 +123,8 @@ of commits if you share your copy.
 Everything is in `theme/`:
 
 - `theme.lua`: monitor (`theme.monitor_head`), vertical scales (`theme.atmos.rows`), Watch Log row count, which events
-  it leaves out (`theme.watch.skip`) and all of its words, remark wording
+  it leaves out (`theme.watch.skip`), the lines of its table (`theme.watch.lines`: `all`, `rows`, `columns`, `border` or
+  `none`) and all of its words, remark wording and the bullet that starts each remark (`theme.remarks.bullet`)
 - `layout.lua`: `layout.scale`, `layout.mode` (`standard` or `expanded`) and `layout.placement`
 - `palettes.lua`: the same catalog as the other suites
 
