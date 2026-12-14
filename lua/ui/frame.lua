@@ -1077,6 +1077,10 @@ local function draw_remarks(cr, panel, theme, widgets)
   local y = panel.y + box.y + cfg.content_y
   local last = panel.y + box.y + box.height - 10
   local w = box.width - cfg.content_x * 2
+  -- the bullet marks where a remark starts; the lines a wrap adds sit under its text, so they never read as a new remark
+  local bullet = cfg.bullet or ""
+  local bullet_w = text_width(cr, bullet, face, pt)
+  w = w - bullet_w
   local capacity = math.max(1, math.floor((last - y) / cfg.line_h) + 1)
   local entries, total = {}, 0
   for _, remark in ipairs(data.lines) do
@@ -1096,9 +1100,10 @@ local function draw_remarks(cr, panel, theme, widgets)
   for i = 0, #entries - 1 do
     local lines = entries[((start + i) % #entries) + 1]
     if i > 0 and used + #lines > capacity then break end
-    for _, text in ipairs(lines) do
+    for j, text in ipairs(lines) do
       if y > last then return end
-      draw_text_left_mid(cr, x, y, fit_text(cr, text, face, pt, w), face, pt, theme.colors.fg)
+      if j == 1 and bullet ~= "" then draw_reading(cr, x, y, bullet, face, pt, theme.colors.fg) end   -- the baseline of the text, not the dash's own height
+      draw_text_left_mid(cr, x + bullet_w, y, fit_text(cr, text, face, pt, w), face, pt, theme.colors.fg)
       y = y + cfg.line_h
       used = used + 1
     end
