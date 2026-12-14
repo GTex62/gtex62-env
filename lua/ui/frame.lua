@@ -1009,15 +1009,21 @@ local function draw_watch(cr, panel, theme, widgets)
 
   local grid_y = y + cfg.header_h
   local grid_h = cfg.rows * cfg.row_h
-  draw_rect(cr, x, grid_y, total + 1, grid_h + 1, line, fg)
-  for i = 1, cfg.rows - 1 do draw_hline(cr, x, x + total, grid_y + i * cfg.row_h, line, fg) end
+  local mode = cfg.lines or "all"
+  local border = mode ~= "none"
+  local row_rules = mode == "all" or mode == "rows"
+  local col_rules = mode == "all" or mode == "columns"
+  if border then draw_rect(cr, x, grid_y, total + 1, grid_h + 1, line, fg) end
+  if row_rules then
+    for i = 1, cfg.rows - 1 do draw_hline(cr, x, x + total, grid_y + i * cfg.row_h, line, fg) end
+  end
 
   -- a note or the "+N MORE" line spans the table, so those rows get no column rules
   local ruled = (data.note and 0) or (data.more and cfg.rows - 1) or cfg.rows
   local rules_from = data.note and 1 or 0
   local rules_to = data.note and cfg.rows or ruled
   for i = 2, #widths do
-    if rules_to > rules_from then
+    if col_rules and rules_to > rules_from then
       draw_vline(cr, x + col_x[i], grid_y + rules_from * cfg.row_h, grid_y + rules_to * cfg.row_h, line, fg)
     end
   end

@@ -299,6 +299,13 @@ theme.watch = {
   header_h = 16, -- as OSA's table headers
   row_h = 20,
   col_widths = { 52, 68, 68, 68 },
+  -- the table's lines (the header and the KEY are unaffected):
+  --   "all"      border, a rule between rows and a rule between columns
+  --   "rows"     border and the rules between rows
+  --   "columns"  border and the rules between columns
+  --   "border"   the outer border only
+  --   "none"     no lines
+  lines = "none",
   header_pt = 16,
   row_pt = 14,
   key_gap = 16,
