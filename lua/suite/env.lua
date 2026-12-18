@@ -623,8 +623,11 @@ end
 -- REMARKS
 -- ---------------------------------------------------------------------------
 
-local function remark_text(r, w)
+local function remark_text(r, w, unit)
   if r.kind == "rh_low" then return string.format(w.rh_low, round(r.below), round(r.hours)) end
+  if r.kind == "dp_low" then
+    return string.format(w.dp_low, round(shown("dew_point_f", r.below, unit)), unit == "C" and "C" or "F", round(r.hours))
+  end
   if r.kind == "aq_forecast" then
     local day = r.day == "tomorrow" and w.tomorrow or w.today
     local text = string.format(w.aq_forecast, day, upper(r.pollutant or "AQI"), r.aqi and whole(r.aqi) or "")
@@ -647,8 +650,9 @@ end
 function M.remarks(theme)
   local h = history()
   local lines = {}
+  local unit = temp_unit(ag(theme), h)
   for _, r in ipairs(h and h.remarks or {}) do
-    local text = remark_text(r, theme.remarks.words)
+    local text = remark_text(r, theme.remarks.words, unit)
     if text then lines[#lines + 1] = text end
   end
   return { lines = lines }

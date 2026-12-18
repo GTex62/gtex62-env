@@ -366,6 +366,7 @@ theme.remarks = {
   scroll_interval_sec = 5, -- more lines than fit: step to the next remark this often, wrapping (as Doctor's DCM)
   words = {
     rh_low = "RH UNDER %d%% FOR %d H",
+    dp_low = "DP UNDER %d%s FOR %d H",   -- the unit follows the temperature unit
     aq_forecast = "AIRNOW %s: %s %s",
     action_day = "ACTION DAY",
     today = "TODAY",
