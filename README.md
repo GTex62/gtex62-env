@@ -27,9 +27,9 @@ on, and a short log of what changed. The suite only draws; the engine gathers th
 
 *`lcd_midnightbluegray` palette.*
 
-![gtex62-env expanded mode, lcd_midnightred palette](screenshots/env-main-lcd_midnightred-expanded.jpg)
+![gtex62-env expanded mode, lcd_midnightbluegray palette](screenshots/env-main-lcd_midnightbluegray-expanded.jpg)
 
-*Expanded mode (`layout.mode = "expanded"`), `lcd_midnightred` palette.*
+*Expanded mode (`layout.mode = "expanded"`), `lcd_midnightbluegray` palette.*
 
 ## Requirements
 
