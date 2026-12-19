@@ -412,7 +412,7 @@ local function extreme(v, whole)
     if r < 100 then return string.format("%.1f", r) end
   end
   n = round(n)
-  if n >= 10000 then return string.format("%dk", math.min(99, round(n / 1000))) end
+  if n >= 10000 then return string.format("%dK", math.min(99, round(n / 1000))) end
   return string.format("%d", n)
 end
 
