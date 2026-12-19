@@ -370,6 +370,7 @@ theme.remarks = {
   words = {
     rh_low = "RH UNDER %d%% FOR %d H",
     dp_low = "DP UNDER %d%s FOR %d H",   -- the unit follows the temperature unit
+    pm_mean = "PM2.5 24H AVG %.1f OVER %d",
     aq_forecast = "AIRNOW %s: %s %s",
     action_day = "ACTION DAY",
     today = "TODAY",

@@ -628,6 +628,7 @@ local function remark_text(r, w, unit)
   if r.kind == "dp_low" then
     return string.format(w.dp_low, round(shown("dew_point_f", r.below, unit)), unit == "C" and "C" or "F", round(r.hours))
   end
+  if r.kind == "pm_mean" then return string.format(w.pm_mean, r.value, round(r.above)) end
   if r.kind == "aq_forecast" then
     local day = r.day == "tomorrow" and w.tomorrow or w.today
     local text = string.format(w.aq_forecast, day, upper(r.pollutant or "AQI"), r.aqi and whole(r.aqi) or "")

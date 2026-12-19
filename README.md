@@ -111,7 +111,7 @@ of commits if you share your copy.
 | AIR (expanded) | AQI and SOLAR bars beside three tables of `OUT` and `IN` readings (value, 1H and 24H change, 7-day high and low) and a seasonal pollen table. The tables are headed `PM` (particles), `IAQ` (indoor air quality: CO2, VOC and NOX) and `GAS` (the outdoor gases O3, NO2, SO2, CO and NH3). Rows ATMOS also shows are kept, from the same reading |
 | CLEAN AIR (expanded) | A line over the ATMOS box that compares indoor and outdoor air by PM only. The marker moves toward the cleaner side: left (`INSIDE`) means the air indoors is cleaner. Each end shows that side's PM index. A comparison, not an official AQI |
 | WATCH LOG | The most notable changes in the readings, oldest first. Window and plug switching shows on the strips |
-| REMARKS | Hours of low humidity and of low dew point (`dp_low`, `dp_low_hours` in the engine's `[history]`), forecasts, weather notices, a rare high of the last 7 days, wind, thermostat circulation mode |
+| REMARKS | Hours of low humidity and of low dew point (`dp_low`, `dp_low_hours` in the engine's `[history]`), the 24-hour mean PM2.5 once it reaches the WHO guideline of 15 (`pm_mean`), forecasts, weather notices, a rare high of the last 7 days, wind, thermostat circulation mode |
 
 - Solid line indoor, dashed outdoor, dotted the level at which the advisor asks for fresh air.
 - A reversed number is one the advisor is acting on.
