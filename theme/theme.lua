@@ -271,10 +271,13 @@ theme.air = {
   table_gap = 8,
   meter_w = 68,
   meter_gap = 8,
-  -- widths of the table's columns; METRIC takes what is left
-  col_widths = { src = 36, v = 52, t1 = 52, t24 = 52, hi = 48, lo = 48 },
+  -- widths of the table's columns; the first takes what is left
+  col_widths = { src = 36, v = 64, t1 = 52, t24 = 52, hi = 56, lo = 56 },
   trend_stale_sec = 5400, -- the outdoor 1H, 24H, HI and LO columns blank out when the air provider's trend is older (as OSA)
   headers = { "METRIC", "SRC", "(V)", "1H", "24H", "HI", "LO" },
+  -- what the first column of each table is called, so its rows need only the short name: particles, indoor air quality
+  -- (CO2, VOC, NOX) and the outdoor gases
+  names = { "PM", "IAQ", "GAS" },
   meter = {
     value_y = 34, -- the two values, from the meter's top
     value_pt = 14,

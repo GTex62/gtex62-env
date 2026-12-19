@@ -398,7 +398,7 @@ local function reading(v, whole)
     if math.floor(n * 10 + 0.5) / 10 < 1000 then return string.format("%.1f", n) end
   end
   n = round(n)
-  if n > 9999 then n = 9999 end
+  if n > 99999 then n = 99999 end
   return with_commas(n)
 end
 
@@ -427,12 +427,12 @@ end
 
 -- Indoor rows: key is the name in status.json (particles sit under "pm"); the trend and the extremes use the same key.
 local INDOOR_ROWS = {
-  { "PM 2.5", "pm25_ugm3" }, { "PM 10", "pm10_ugm3" }, { "PM 1", "pm1_ugm3" }, { "PM 0.3", "pm03_per_dl", true },
+  { "2.5", "pm25_ugm3" }, { "10", "pm10_ugm3" }, { "1", "pm1_ugm3" }, { "0.3", "pm03_per_dl", true },
   { "CO2", "co2_ppm", true }, { "VOC", "voc_index", true }, { "NOX", "nox_index", true },
 }
 -- Outdoor rows: key is the name in the air provider's cache (selected, trend, extremes).
 local OUTDOOR_ROWS = {
-  { "PM 2.5", "pm2_5" }, { "PM 10", "pm10" }, { "OZONE", "o3" }, { "NO2", "no2" }, { "SO2", "so2" }, { "CO", "co" },
+  { "2.5", "pm2_5" }, { "10", "pm10" }, { "O3", "o3" }, { "NO2", "no2" }, { "SO2", "so2" }, { "CO", "co" },
   { "NH3", "nh3" },
 }
 
@@ -502,8 +502,8 @@ function M.air(theme)
     return make(r[1], r[2], r[3])
   end
 
-  local pm25_out, pm25_in = pair("PM 2.5", "pm2_5", "pm25_ugm3")
-  local pm10_out, pm10_in = pair("PM 10", "pm10", "pm10_ugm3")
+  local pm25_out, pm25_in = pair("2.5", "pm2_5", "pm25_ugm3")
+  local pm10_out, pm10_in = pair("10", "pm10", "pm10_ugm3")
   local particles = {
     pm25_out, pm25_in, pm10_out, pm10_in,
     one(INDOOR_ROWS, "pm1_ugm3", indoor), one(INDOOR_ROWS, "pm03_per_dl", indoor),

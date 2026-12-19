@@ -754,7 +754,7 @@ local function draw_air_meter(cr, theme, x, y, w, h, label, bars)
 end
 
 -- METRIC | SRC | (V) | 1H 24H | HI LO. Vertical rules only between the column groups, as OSA's pollution table.
-local function draw_air_table(cr, theme, x, y, w, rows)
+local function draw_air_table(cr, theme, x, y, w, rows, name)
   local cfg = theme.air
   local fg, face, line = theme.colors.fg, theme.fonts.data, theme.strokes.line
   local c, gap = cfg.col_widths, cfg.header_gap
@@ -765,7 +765,9 @@ local function draw_air_table(cr, theme, x, y, w, rows)
     xs[i] = { at, width }
     at = at + width + gap
   end
-  for i, label in ipairs(cfg.headers) do header_cell(cr, theme, xs[i][1], y, xs[i][2], cfg.header_h, label, cfg.header_pt) end
+  for i, label in ipairs(cfg.headers) do
+    header_cell(cr, theme, xs[i][1], y, xs[i][2], cfg.header_h, (i == 1 and name) or label, cfg.header_pt)
+  end
   fill_rect(cr, x, y + cfg.header_h + 1, w, line, fg)
 
   local first = y + cfg.header_h + 12
@@ -815,9 +817,9 @@ local function draw_air(cr, panel, theme, widgets)
   local y2 = y + height(t1) + cfg.table_gap
   local y3 = y2 + height(t2) + cfg.table_gap
   local y4 = y3 + height(t3) + cfg.table_gap
-  draw_air_table(cr, theme, table_x, y, table_w, t1)
-  draw_air_table(cr, theme, table_x, y2, table_w, t2)
-  draw_air_table(cr, theme, table_x, y3, table_w, model.tables[3])
+  draw_air_table(cr, theme, table_x, y, table_w, t1, cfg.names[1])
+  draw_air_table(cr, theme, table_x, y2, table_w, t2, cfg.names[2])
+  draw_air_table(cr, theme, table_x, y3, table_w, model.tables[3], cfg.names[3])
   draw_air_pollen(cr, theme, table_x, y4, table_w, t4)
   draw_air_meter(cr, theme, x, y, cfg.meter_w, y2 + height(t2) - y, "AQI", model.aqi)
   draw_air_meter(cr, theme, x, y3, cfg.meter_w, y4 + height(t4) - y3, "SOLAR", model.solar)
